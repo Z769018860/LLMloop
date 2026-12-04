@@ -1084,6 +1084,13 @@ v1.07 已付费那一行），repeat 1–2 强制 `use_cache=False`。那 27 个
 产物：`scripts/frontend_census.py`（`--check` 防漂移；`--repair` 在两个独立进程里给出同一串状态）、
 `docs/FRONTEND_CENSUS.md`、`tests/test_frontend_census.py`（11 条）。`llmloop/` 一个字节未动。
 
+这一页是**事后**的。同一天晚些时候补的是**事前**的那一半：`scripts/assert_closed.py` 在冻结前
+判封闭性（每个名字在文本里有声明、每个局部在每条到达读的路径上先写过），有违例即非零退出，
+不看任何运行结果。它独立地落在 44 / 28 / 11 上，与普查按前端消息分出的 28 + 11 是同一批用例；
+39 例经普查的检查式改写后，没有一例再被判不封闭。对已冻结的五个协议只报告（`--audit` 总是
+退出 0），拒绝只发生在 `--protocol` 上——下一次冻结会跑的那条命令。产物：`docs/CLOSED_INPUTS.md`、
+`docs/closed_inputs.json`、`tests/test_assert_closed.py`（19 条），并进了 `protocols.yml` 的周更。
+
 ### 4.11 三处坑：从"记下来"变成"挡住"（v1.05）
 
 §4.6 那张表记的是故障，这一节记的是**处置**。三处坑的共同点是：它们都不是工具的结论，
@@ -1107,7 +1114,8 @@ v1.07 已付费那一行），repeat 1–2 强制 `use_cache=False`。那 27 个
 `.github/workflows/protocols.yml`（`workflow_dispatch` + 周更）。这里要如实写清楚：
 **GitHub 的排期只在默认分支上生效**，而这份文件在 `research/v103-exec`，所以在那之前
 "周更"是文件里的一句话，真正的触发是手点一次——文件开头的注释里写着同一句，免得下一个人
-以为它已经在跑。跑完这一轮，全仓 **17 个协议：no-freeze 5 / ok 6 / amended 6 / DRIFT 0**——
+以为它已经在跑。跑完这一轮，全仓 **17 个协议：no-freeze 5 / ok 6 / amended 6 / DRIFT 0**（这三个数
+是当时的快照；v1.08、v1.09 各自又冻了一个 `ok` 协议，现在是 19 / 5 / 8 / 6，DRIFT 仍为 0）——
 `v105/spec` 自己从 `DRIFT` 走到 `amended`，正是这条锁在 E6 上唯一一次真正的用处：
 跑完之后我改了摘要函数（§4.6 第 23 条），它立刻报 DRIFT；把改动登记成 `driver_amendments`
 （附"前 46,702 字节与冻结版逐字节相同"）之后才回到 `amended`。**"改了就红"比"我记得改过"可靠。**

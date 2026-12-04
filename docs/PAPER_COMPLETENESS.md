@@ -1,4 +1,4 @@
-# 论文完备性审计（v1.11，2026-12-04）
+# 论文完备性审计（v1.12，2026-12-04）
 
 审计对象：[`paper/PAPER_DRAFT_bilingual.md`](../paper/PAPER_DRAFT_bilingual.md)（453 → 911 行）、
 `docs/LLM_LEDGER.md`、`experiments/v107/e6c/`、`experiments/v106/e6b/`。
@@ -26,6 +26,12 @@
   验证条件**（28 例根本不是合法 C）；排除后分母 44，**五个 p 值一个不变**。同时发现 §4m 的 265 例
   里真正进入验证的是 36 例。产物：`scripts/frontend_census.py`、`docs/FRONTEND_CENSUS.md`、
   `tests/test_frontend_census.py`（11 条）。`llmloop/` 未改。
+- **v1.12 把同一件事从"事后解释"变成"事前拒绝"**：`scripts/assert_closed.py` 在冻结前判
+  封闭性（每个名字在文本里有声明、每个局部先写后读），有违例即非零退出。它**不看运行结果**，
+  只看 AST，独立地落在 44 / 28 / 11 上——与普查按前端消息分出的 28 + 11 完全同一批用例，
+  而 39 例经普查的检查式改写后没有一例再被判不封闭。对已冻结的五个协议只报告（`--audit`
+  总是退出 0），拒绝只发生在 `--protocol` 上。产物：`docs/CLOSED_INPUTS.md`、
+  `docs/closed_inputs.json`、`tests/test_assert_closed.py`（19 条）。`llmloop/` 仍未改。
 - **v1.08 补了三项实验并因此改了正文**：§4q（第二价位 4/83 对 17/83、p = 0.000977；三次抽样
   78/83 判定一致、5 例翻转）与 §4r（补齐 void 之后 deepseek @16k 13/83 对 17/83、p = 0.289）。
   §4p 的"`t = 0.5` 上模型一个独有证明都没有"、§4q(a) 的"两个价位都落后"、摘要与结论里的
@@ -58,7 +64,7 @@
 
 | 论文中的数字 | 出处 | 复算结果 | 判定 |
 | --- | --- | --- | --- |
-| 全仓 17 个协议（no-freeze 5 / ok 6 / amended 6 / DRIFT 0） | `scripts/check_protocols.py` | 一致 | ✅ |
+| 全仓 19 个协议（no-freeze 5 / ok 8 / amended 6 / DRIFT 0） | `scripts/check_protocols.py` | 一致 | ✅（v1.12 复核；正文原写 17 / ok 6，是 v1.08、v1.09 冻结两个协议之前的数） |
 | 83 例 × 3 模型 × 3 次 = 747 单元 | `experiments/v105/spec/protocol.json` | 83×9 = 747 | ✅ |
 | 83 例里 69 例标签为 `false` | `experiments/v107/e6c/protocol.json` | 69 false / 14 true | ✅ |
 | 契约臂 10/83、对照 6/83、仅 S 5、仅 B 1、p = 0.219 | `v105/spec/summary.json` | `union_s=10, baseline=6, only_s=5, only_b=1, p=0.21875` | ✅ |
@@ -152,7 +158,12 @@ PDF 而未收入，理由写在 3.1 末尾。
 | ~~P0~~ | ~~摘要重写~~ | 写作 | **完成**（三段结果 + C1–C5 + 版本说明） |
 | ~~P1~~ | ~~两张图（流水线、阶梯）~~ | 作图 | **完成**（SVG，`paper/figures/`，生成式；`--check` 可验） |
 | ~~P1~~ | ~~修 `egcd3-both-nt`~~ | 代码 | **改判：不是 bug**，三个障碍，见 `EGCD3_TEMP.md`；有意不动冻结验证器 |
+| ~~P1~~ | ~~冻结前的封闭性闸门~~ | 代码 | **完成**（`scripts/assert_closed.py`；独立复现 44/28/11；`--audit` 不碰冻结数字） |
 | ~~P2~~ | ~~补 E6b、第二价位、E6c 重复~~ | 实验 | **已完成**（$1.24；249/249、4/83、78/83 一致），见 `GAP_CLOSURE.md` |
 
-**判断**：写作项**清零**，P2 三项也已关闭。剩下的是投稿决定（投哪里、要不要英文单语版），
+**判断**：写作项**清零**，P2 三项与 P1 三项都已关闭。剩下的是投稿决定（投哪里、要不要英文单语版），
 不是研究或写作缺口。
+
+**还有一件没做，且不该现在做**：前端那两条语法限制（语句间声明、循环体内声明）该在源码里修掉，
+但改 `llmloop/` 会让五个协议的 `frozen_source_sha256` 全部 DRIFT，而本文的中心主张就是"验证器
+一行未改"。所以它排在下一次冻结的第一项，闸门先把不合法的输入挡在外面，两者不冲突。

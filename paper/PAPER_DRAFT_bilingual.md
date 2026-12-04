@@ -1,6 +1,6 @@
 # 由不受信的提案生成并经未改动验证器认证的循环安全不变式 / Certified loop-safety invariants from untrusted proposals checked by an unchanged verifier（论文草稿 / paper draft, 中英文）
 
-> 状态 / status（v1.11）: 整合草稿；§4m–§4s 与 §5b 为最新。**v1.08 新增 §4q（第二价位 + 三次抽样）与 §4r（补齐 void 之后：上限就是那个变量），两者都改了正文里已有的句子**——§4p 的"t = 0.5 上模型一个独有证明都没有"与 §4q(a) 的"两个价位都落后"都被收紧为"在 2048 上限下"。§4e/§4f 为被更正的旧数字（各自段落内写着是怎么被更正的）。v1.01 及更早的"优于外部工具"表述已在 §4e 与 §5b 第 9 条撤回。参考文献 23 条在文末，核验记录在 `paper/REFERENCES.md`（`--live` 逐条探测 PDF）。**v1.10 补上两张图**（v1.09 是 §4q(b) 的三次抽样）（`figures/fig1_pipeline.svg`、`figures/fig2_ladder.svg`，图 1 在 §1b 末、图 2 在 §4r），两张都由 `scripts/make_figures.py` 生成，图 2 的每个数字读自四个 `summary.json`，`--check` 与数据不一致即非零退出。 This revision adds §4q (a second price point, three draws) and §4r (closing the void: the cap was the variable); both retract sentences that were already in the draft. v1.10 adds the two figures, both generated from the committed data. v1.11 adds §4s: 39 of the 83 contract-arm cases never reach a query, the causes are four not thirty-nine, and restating the denominator at 44 moves no p-value.
+> 状态 / status（v1.12）: 整合草稿；§4m–§4s 与 §5b 为最新。**v1.08 新增 §4q（第二价位 + 三次抽样）与 §4r（补齐 void 之后：上限就是那个变量），两者都改了正文里已有的句子**——§4p 的"t = 0.5 上模型一个独有证明都没有"与 §4q(a) 的"两个价位都落后"都被收紧为"在 2048 上限下"。§4e/§4f 为被更正的旧数字（各自段落内写着是怎么被更正的）。v1.01 及更早的"优于外部工具"表述已在 §4e 与 §5b 第 9 条撤回。参考文献 23 条在文末，核验记录在 `paper/REFERENCES.md`（`--live` 逐条探测 PDF）。**v1.10 补上两张图**（v1.09 是 §4q(b) 的三次抽样）（`figures/fig1_pipeline.svg`、`figures/fig2_ladder.svg`，图 1 在 §1b 末、图 2 在 §4r），两张都由 `scripts/make_figures.py` 生成，图 2 的每个数字读自四个 `summary.json`，`--check` 与数据不一致即非零退出。 This revision adds §4q (a second price point, three draws) and §4r (closing the void: the cap was the variable); both retract sentences that were already in the draft. v1.10 adds the two figures, both generated from the committed data. v1.11 adds §4s: 39 of the 83 contract-arm cases never reach a query, the causes are four not thirty-nine, and restating the denominator at 44 moves no p-value. v1.12 adds the pre-freeze gate described at the end of §4s (`scripts/assert_closed.py`), and corrects one reproduction count: the tree now holds 19 protocols (5 no-freeze / 8 ok / 6 amended), not the 17 the section had been quoting since before v1.08 froze two more.
 
 ## 摘要 / Abstract
 
@@ -764,8 +764,16 @@ stop there -- and that is what it spent the last four sections saying about othe
 
 **为什么不动 `llmloop/`。** 五个协议的 `frozen_source_sha256` 覆盖它，而本文的中心主张是
 "验证器一行未改"（T1/T2、§5b 第 1 条）。所有修复都发生在**源的文本**上，是一个审计脚本里的候选
-改写，不进冻结管线。下一次真的重跑这一批时，"封闭性检查"应该和 `UNSUPPORTED` 标签一起进——
-那时协议本来就要重新冻结。
+改写，不进冻结管线。
+
+**闸门已经有了。** `scripts/assert_closed.py` 在冻结前问一个问题：这段文本封闭吗——每个名字能不能
+在文本里找到声明，每个局部是不是在每一条到达读的路径上先写过。有名字解析不到、或有读先于写，
+就拒绝，退出码非零；它不读任何运行结果，只看语法树。于是它**独立地**给出与本节相同的一组数：
+**28 拒绝**（正是那 28 个自由标识符）、**11 记为"封闭但不在前端子集里"**（正是另外 11 例，
+按最具体的一条归类仍是 7 例语句间声明、2 例循环体内声明、2 例未初始化局部）、**44 两者都不是**。
+一条路读前端消息，一条路读语法树，落在同一组数上；而且 39 例经审计脚本改写之后，没有一例再被判
+"不封闭"。闸门对已经冻结的五个协议只报告、不改数字（`--audit` 总是退出 0），拒绝只发生在
+`--protocol` 上——那是下一次冻结会跑的命令。
 
 Every arm from §4n on reports `n/83`, and 83 is the frozen population, which is not being changed
 here. What the fraction hides is that **39 of the 83 never produce a single verification condition**:
@@ -800,6 +808,18 @@ control should hold **18** proofs, not 17, so every gap reported above is one ca
 looks. The frozen numbers are left alone -- they are the frozen study's output -- and the correction is
 recorded here and in `docs/FRONTEND_CENSUS.md` for the next freeze. Nothing in `llmloop/` was touched:
 all five protocols hash it, and "the verifier is unmodified" is this paper's central claim.
+
+**The gate exists now.** `scripts/assert_closed.py` asks one question before a population is frozen:
+is this text closed -- does every name resolve inside it, and is every local written on every path
+that reaches a read? A free name or a read before a write is refused, with a non-zero exit, and no
+run is consulted: the verdict is read off the syntax tree. On this population it lands, by a route
+independent of the census, on the same numbers: **28 refused** (exactly the free identifiers above),
+**11 recorded as closed but outside the front end's subset** (the other eleven -- seven declarations
+between statements, two inside loop bodies, two uninitialised locals, by most-specific reason), and
+**44 neither**. Front-end messages and syntax tree, one set of numbers; and none of the 39 is judged
+unclosed once the census's checked rewrites are applied. Against the five frozen protocols the gate
+only reports (`--audit` always exits 0); refusal happens at `--protocol`, which is what the next
+freeze would run.
 
 ## 5b. 能力边界（明确不声称的）/ Capability boundary (explicitly NOT claimed)
 以下是**当前方法的已知边界**，不是待办的"小问题"；论文把它们作为结果的一部分报告。 / These are **known limits of the current method**, reported as part of the results, not left as minor TODOs.
@@ -844,7 +864,7 @@ after our pin, and 64 of those translate. The refusals are syntactic and nameabl
 第一版把 `.yml` 当成用例路径，三个工具都在读 yaml。
 `tests/test_industrial_v104.py` 的 9 个离线测试固定了两处曾经算错的计数：typedef 参数按脱糖类型取界、带指针的循环函数不能被读成"没有循环"。
 
-**v1.05 复现：契约臂 / reproduction: the contract arm.** `scripts/spec_v105.py freeze` → `run --shard K --shards 8 --workers 4` → `merge`；协议在任何真实调用之前提交（`a4f09efd` 处冻结，`prompt_template_note` 记下了 `__in` 那次更正在任何一行存在之前发生），747 个单元 × 每单元一次调用、无修复轮。对照是确定性的、已经提交（`baseline/`，83 例），所以 `merge` 不需要任何模型调用就能从分片行重算 `summary.md`；`merge` 也会拒绝不完整的分片、拒绝 `stub`、拒绝索引重复，并断言每一行加起来等于分母。验证过的两条命令：`python scripts/check_protocols.py`（全仓 17 个协议：no-freeze 5 / ok 6 / amended 6 / DRIFT 0）、`python -m pytest -q tests/test_spec_v105.py`（42 个测试）。若 merge 失败，`.github/workflows/v105-merge-replay.yml` 用已有运行的 artifact 重放「下载 → merge → 推送」，两分钟、零模型调用——**一次失败的 merge 不该值另一次 747 次调用**。 The control is deterministic and committed, so `merge` re-derives the summary from the shard rows with no model call, and a replay workflow re-runs download→merge→push against an existing run's artifacts.
+**v1.05 复现：契约臂 / reproduction: the contract arm.** `scripts/spec_v105.py freeze` → `run --shard K --shards 8 --workers 4` → `merge`；协议在任何真实调用之前提交（`a4f09efd` 处冻结，`prompt_template_note` 记下了 `__in` 那次更正在任何一行存在之前发生），747 个单元 × 每单元一次调用、无修复轮。对照是确定性的、已经提交（`baseline/`，83 例），所以 `merge` 不需要任何模型调用就能从分片行重算 `summary.md`；`merge` 也会拒绝不完整的分片、拒绝 `stub`、拒绝索引重复，并断言每一行加起来等于分母。验证过的两条命令：`python scripts/check_protocols.py`（全仓 19 个协议：no-freeze 5 / ok 8 / amended 6 / DRIFT 0）、`python -m pytest -q tests/test_spec_v105.py`（42 个测试）。若 merge 失败，`.github/workflows/v105-merge-replay.yml` 用已有运行的 artifact 重放「下载 → merge → 推送」，两分钟、零模型调用——**一次失败的 merge 不该值另一次 747 次调用**。 The control is deterministic and committed, so `merge` re-derives the summary from the shard rows with no model call, and a replay workflow re-runs download→merge→push against an existing run's artifacts.
 
 ## 8. 结论 / Conclusion
 
