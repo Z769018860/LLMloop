@@ -1,4 +1,4 @@
-# 论文完备性审计（v1.10，2026-11-27）
+# 论文完备性审计（v1.11，2026-12-04）
 
 审计对象：[`paper/PAPER_DRAFT_bilingual.md`](../paper/PAPER_DRAFT_bilingual.md)（453 → 911 行）、
 `docs/LLM_LEDGER.md`、`experiments/v107/e6c/`、`experiments/v106/e6b/`。
@@ -22,6 +22,10 @@
 - **v1.10 补上最后一件：两张图**（`paper/figures/fig1_pipeline.svg`、`fig2_ladder.svg`）。
   排版工具定为 SVG；图 2 的每个数字由 `scripts/make_figures.py` 从四个 `summary.json` 读出，
   `--check` 与数据不一致即非零退出，`tests/test_figures.py` 六条断言把它钉住。
+- **v1.11 补的是分母，不是新证据**：§4s 把契约臂的 83 例按阶段重排，发现 **39 例从未产生过一条
+  验证条件**（28 例根本不是合法 C）；排除后分母 44，**五个 p 值一个不变**。同时发现 §4m 的 265 例
+  里真正进入验证的是 36 例。产物：`scripts/frontend_census.py`、`docs/FRONTEND_CENSUS.md`、
+  `tests/test_frontend_census.py`（11 条）。`llmloop/` 未改。
 - **v1.08 补了三项实验并因此改了正文**：§4q（第二价位 4/83 对 17/83、p = 0.000977；三次抽样
   78/83 判定一致、5 例翻转）与 §4r（补齐 void 之后 deepseek @16k 13/83 对 17/83、p = 0.289）。
   §4p 的"`t = 0.5` 上模型一个独有证明都没有"、§4q(a) 的"两个价位都落后"、摘要与结论里的

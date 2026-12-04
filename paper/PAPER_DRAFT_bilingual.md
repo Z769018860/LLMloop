@@ -1,6 +1,6 @@
 # 由不受信的提案生成并经未改动验证器认证的循环安全不变式 / Certified loop-safety invariants from untrusted proposals checked by an unchanged verifier（论文草稿 / paper draft, 中英文）
 
-> 状态 / status（v1.10）: 整合草稿；§4m–§4r 与 §5b 为最新。**v1.08 新增 §4q（第二价位 + 三次抽样）与 §4r（补齐 void 之后：上限就是那个变量），两者都改了正文里已有的句子**——§4p 的"t = 0.5 上模型一个独有证明都没有"与 §4q(a) 的"两个价位都落后"都被收紧为"在 2048 上限下"。§4e/§4f 为被更正的旧数字（各自段落内写着是怎么被更正的）。v1.01 及更早的"优于外部工具"表述已在 §4e 与 §5b 第 9 条撤回。参考文献 23 条在文末，核验记录在 `paper/REFERENCES.md`（`--live` 逐条探测 PDF）。**v1.10 补上两张图**（v1.09 是 §4q(b) 的三次抽样）（`figures/fig1_pipeline.svg`、`figures/fig2_ladder.svg`，图 1 在 §1b 末、图 2 在 §4r），两张都由 `scripts/make_figures.py` 生成，图 2 的每个数字读自四个 `summary.json`，`--check` 与数据不一致即非零退出。 This revision adds §4q (a second price point, three draws) and §4r (closing the void: the cap was the variable); both retract sentences that were already in the draft. v1.10 adds the two figures, both generated from the committed data.
+> 状态 / status（v1.11）: 整合草稿；§4m–§4s 与 §5b 为最新。**v1.08 新增 §4q（第二价位 + 三次抽样）与 §4r（补齐 void 之后：上限就是那个变量），两者都改了正文里已有的句子**——§4p 的"t = 0.5 上模型一个独有证明都没有"与 §4q(a) 的"两个价位都落后"都被收紧为"在 2048 上限下"。§4e/§4f 为被更正的旧数字（各自段落内写着是怎么被更正的）。v1.01 及更早的"优于外部工具"表述已在 §4e 与 §5b 第 9 条撤回。参考文献 23 条在文末，核验记录在 `paper/REFERENCES.md`（`--live` 逐条探测 PDF）。**v1.10 补上两张图**（v1.09 是 §4q(b) 的三次抽样）（`figures/fig1_pipeline.svg`、`figures/fig2_ladder.svg`，图 1 在 §1b 末、图 2 在 §4r），两张都由 `scripts/make_figures.py` 生成，图 2 的每个数字读自四个 `summary.json`，`--check` 与数据不一致即非零退出。 This revision adds §4q (a second price point, three draws) and §4r (closing the void: the cap was the variable); both retract sentences that were already in the draft. v1.10 adds the two figures, both generated from the committed data. v1.11 adds §4s: 39 of the 83 contract-arm cases never reach a query, the causes are four not thirty-nine, and restating the denominator at 44 moves no p-value.
 
 ## 摘要 / Abstract
 
@@ -16,7 +16,9 @@ Z3 验证器**在任意满足候选的类型化状态上检查入口、归纳与
 5/83 对 17/83（p = 0.0018）、贵二十倍的价位 4/83 对 17/83（p = 0.000977）；把上限放到 16,384，
 同一个对照下落后就消失（13/83 对 17/83，**p = 0.289**），而把臂放宽成三模型九次并集也只剩
 3 对 8（**p = 0.227**）。**所以"模型更差"和"模型有用"都不成立**，成立的是"在两个 2048 臂上没有
-净贡献"。2,912 次调用、966.5 万 token 的账单为 **$26.98**（区间 $13.49–53.96），由脚本现算。
+净贡献"。**分母**：83 例里 **39 例从未产生过验证条件**（前端拒绝，其中 28 例根本不是合法的 C，
+§4s）；排除后 44 例，**五个 p 值一个不变**。2,912 次调用、966.5 万 token 的账单为 **$26.98**
+（区间 $13.49–53.96），由脚本现算。
 
 **English.** Proving absence of undefined behaviour for C loops is usually limited not by the solver
 but by where the invariants come from. We let *any* source — an LLM, a trajectory fitter, Houdini
@@ -31,12 +33,14 @@ with the implementation, and **121/121** invariants independently confirmed by U
 claim only **8/165** exclusive coverage and trace the gap to programs that never enter the fragment —
 the front end admits 265 of the 7,072 cases the community added after our pin, and **2,067 of 2,085**
 loop-bearing functions in industrial code are blocked first by memory. **The LLM's marginal value:**
-three measurements, none positive — the two most expensive arms buy 3 net new proofs (p = 0.375 /
-0.25), and a cheap re-run at a 2,048 cap 5/83 against 17/83 (p = 0.0018) that falls to 3 against 8
-(**p = 0.227**) once the arm is widened to three models and nine samples. The two significant
-reversals both sit at a 2,048 cap; at 16,384 the same control leaves the model 13/83 against 17/83
-(p = 0.289), i.e. behind but not significantly so. Neither "the model is worse" nor "the model helps"
-survives. The bill for 2,912 calls and 9.67 M tokens is **$26.98** (range $13.49–53.96).
+five measurements, none positive. Both significant reversals sit at a 2,048 cap — 5/83 against 17/83
+(p = 0.0018) at the cheap price point and 4/83 against 17/83 (p = 0.000977) at twenty times the
+price; at 16,384 the same control leaves the model behind but not significantly (13/83 vs 17/83,
+p = 0.289), and widening the arm to three models and nine samples leaves 3 against 8 (p = 0.227).
+Neither "the model is worse" nor "the model helps" survives. **Denominator:** 39 of the 83 cases
+never produce a verification condition at all (§4s, 28 of them are not valid C); excluding them
+leaves 44, and **none of the five p-values changes**. The bill for 2,912 calls and 9.67 M tokens is
+**$26.98** (range $13.49–53.96).
 
 **贡献 / contributions.**
 
@@ -396,6 +400,9 @@ pin 之后才加进去。唯一能说的一句话是：**在别人写的、我�
 而这也是我们在这批语料上唯一站得住的结论。** We prove 1 of 265, refuse 201 at the front end, and
 certify nothing false on 61 unseen cases where overflow is reachable; Ultimate decides 140 of them and
 agrees with every label, which is also the run's own sanity check. No coverage claim.
+**这个分母还要再拆一次 / the denominator splits again:** 201 例在翻译阶段就被拒收，64 例被翻译，
+其中 28 例的译文带一个自由变量，所以**真正进入验证的是 36 例**（§4s）。 Of the 265, 201 are refused
+at translation and 28 of the 64 translations carry a free identifier, so 36 are genuinely verified.
 
 ## 4n. 让模型写契约而不是写材料（v1.05 E6）/ The model writes the contract, not the proof material (v1.05 E6)
 
@@ -696,6 +703,104 @@ control, that argument holds in the model's favour: 13 versus 17, p = 0.289. Nei
 worse" nor "the model helps" survives. The study does not get to report the significant side and
 stop there -- and that is what it spent the last four sections saying about other people's numbers.
 
+## 4s. 分母里那 39 个从没被读过的用例（v1.10 事后审计）/ the 39 cases in the denominator that were never read
+
+从 §4n 起，每个臂的分母都是 83。83 是冻结的研究种群，它没有被改过，也不该被改。但这个数字掩盖
+了一件事：**39 例从来没有产生过一条验证条件**。前端在构造查询之前就拒绝了，所以它们既不是
+"模型没证出"，也不是"对照证不出"，而是**没有被读过**。`docs/FRONTEND_CENSUS.md`
+（`scripts/frontend_census.py`，零模型调用）把五个臂的 1,411 个 `verify.json` 按阶段重排：
+
+| 阶段 | 用例 | 含义 |
+| --- | --- | --- |
+| `PROVED` | 19 | 至少一个臂在至少一次运行里证出 |
+| `FRONTEND` | 39 | 源里有静态原因，从未证出 |
+| `OBLIGATION` | 24 | 进入验证，义务不可满足 |
+| `BUDGET` | 1 | 路径预算（`Typed C path limit exceeded`） |
+
+**39 例不是 39 个缺陷，是 4 个原因。**
+
+1. **28 例不是合法的 C。** `nla-digbench-scaling` 的 `_unwindboundN` 变体用一个计数器把循环截断成
+   `while ((counter++) < N)`；上游在全局声明了 `counter`，我们的提取只保留了函数体，于是声明没了、
+   用处还在。`pycparser` 不做类型检查，程序一路走到表达式编码器才炸，报的是
+   `Unsupported typed C expression or side effect: UnaryOp`——消息指向一个不存在的运算符问题，
+   真正的问题却是**这个程序不是封闭的**。这不是片段限制，是输入缺陷，而且是我们的。
+2. **7 例在两个顶层语句之间声明局部变量**（`int c; int k;`）；前端只允许声明出现在函数头。
+3. **2 例的函数头有未初始化局部变量**，其中 `id_build` 那两个（`int offset; int length;`）**从未被读**。
+4. **2 例在循环体内声明**（`egcd3`），即 §4i 记过的那一格。
+
+同一份源在五个臂、不同模型、不同抽样下给出**同一条**前端消息（冲突 0 次），所以这是程序的属性，
+不是某个模型的一次坏运气。
+
+**同一缺陷在 §4m 的分母里。** 契约臂的 83 例取自 v1.04 的上游研究，所以这不是契约臂自己长出来的。
+那 265 例按结局分三层：**201** 例在翻译阶段就被正确拒收（`UNSUPPORTED`），**64** 例被翻译，其中
+**28** 例的译文带自由变量 `counter`（全部记为 `UNKNOWN`），真正进入验证的是 **36** 例，证出 1 例。
+所以"265 例里证出 1 个"的可读分母是 36，不是 265——1 个证明仍然是 1 个，只是"没证出"被分成
+"读了没证出"与"没读"。本文从 §4e 起对别的工具要求同一件事，这里对自己用同一条尺子。
+
+**前端不是那堵墙。** 对这 39 例，脚本先跑自己的检查（作用域、定值、操作数顺序），只有检查通过
+才改写，改写后再用冻结参数跑一次管线：**39/39 越过前端**，其中 **38 例停在一个义务上**
+（`... operations defined`、`invariant at entry`），**1 例直接证出**。也就是说，"前端拒绝"是
+"输入有缺陷 + 两条语法限制"的症状；修掉之后挡住它们的是从 §4n 起一直在报的那类失败。唯一越过
+前端就证出的是 `loopbench/loop-invgen/id_build`：删掉两个死声明，冻结管线就证出它。
+
+**这对数字意味着什么。** 排除 39 例之后，可比较的分母是 **44**：
+
+| 臂 | 冻结分母 | 可比较分母 | 仅 S | 仅 B | p |
+| --- | --- | --- | --- | --- | --- |
+| v1.05 E6 | 12/83 | 12/44 | 3 | 8 | 0.227 |
+| v1.06 E6b | 13/83 | 13/44 | 2 | 6 | 0.289 |
+| v1.07 E6c | 5/83 | 5/44 | 1 | 13 | 0.0018 |
+| v1.08 E6d | 4/83 | 4/44 | 1 | 14 | 0.000977 |
+| v1.09 E6e | 7/83 | 7/44 | 1 | 11 | 0.0063 |
+
+**五行的 p 一个都没变**，因为精确 McNemar 只在不一致的配对上取条件，而这 39 例两侧一致地证不出。
+所以这不是把不利数据挪走：把它们留在分母里只会同时压低两侧的表观成功率，`5/83` 与 `5/44` 说的是
+同一件事，后者只是把"没读过"从"没证出"里分出来。
+
+**一个对模型不利的少算。** `id_build` 修好之后，对照臂在这批用例上应有 **18** 个证明而不是 17 个。
+方向对模型不利——差距因此比报告的多一个用例。本文照样写下来，因为一个只在对自己有利时才算数的
+分母，就是 §4r 批评的那种读法。**冻结的数字一个不改**：那是冻结研究的产物，改它才是作弊；
+这一条记在 §4s 与 `docs/FRONTEND_CENSUS.md`，并作为下一次冻结时前端该修的第一项。
+
+**为什么不动 `llmloop/`。** 五个协议的 `frozen_source_sha256` 覆盖它，而本文的中心主张是
+"验证器一行未改"（T1/T2、§5b 第 1 条）。所有修复都发生在**源的文本**上，是一个审计脚本里的候选
+改写，不进冻结管线。下一次真的重跑这一批时，"封闭性检查"应该和 `UNSUPPORTED` 标签一起进——
+那时协议本来就要重新冻结。
+
+Every arm from §4n on reports `n/83`, and 83 is the frozen population, which is not being changed
+here. What the fraction hides is that **39 of the 83 never produce a single verification condition**:
+the front end raises before a query exists, so they are neither "the model failed" nor "the control
+failed" -- they were never read. The census (`docs/FRONTEND_CENSUS.md`, `scripts/frontend_census.py`,
+no model calls) re-sorts 1,411 `verify.json` files into four stages: 19 proved by some arm, 39 blocked
+at the front end, 24 that reach an obligation and fail it, 1 stopped by a path budget.
+
+The 39 are four causes, not 39 defects. **28 are not valid C**: the `_unwindboundN` variants truncate
+their loop with `while ((counter++) < N)`, upstream declares `counter` at file scope, our extraction
+kept the body and dropped the declaration, and `pycparser` does not type-check -- so the run reaches
+the expression encoder and reports a missing `UnaryOp`, which points at an operator problem when the
+real problem is that the program is not closed. Seven declare a local between two top-level
+statements, two have an uninitialised local at the function head (in `id_build` both are dead), and
+two declare inside a loop body. The same source produces the same message in all five arms, all models
+and all draws (zero conflicts), so it is a property of the program and not a model's bad luck. The
+defect sits one level up as well: of the 265 cases in §4m, 201 are refused at translation and 28 of the
+64 translations carry a free `counter`, so **36 were genuinely verified** -- the readable denominator
+there is 36, not 265.
+
+**The front end is not the wall.** For all 39 the script first runs its own check (scope, definite
+assignment, operand order) and only then rewrites; each rewrite is re-run through the frozen pipeline.
+39/39 cross the front end; 38 then fail an obligation of exactly the kind §4n has been reporting, and
+one -- `loopbench/loop-invgen/id_build`, once two dead declarations are removed -- is proved. Dropping
+the 39 leaves a comparable denominator of 44, and **none of the five p-values moves**, because exact
+McNemar conditions on the discordant pairs and these 39 are concordant failures. Restating the
+denominator therefore does not move unfavourable data out of the way; it separates "never read" from
+"could not prove".
+
+One direction is worth stating because it is not in the paper's favour: with `id_build` repaired the
+control should hold **18** proofs, not 17, so every gap reported above is one case wider than it
+looks. The frozen numbers are left alone -- they are the frozen study's output -- and the correction is
+recorded here and in `docs/FRONTEND_CENSUS.md` for the next freeze. Nothing in `llmloop/` was touched:
+all five protocols hash it, and "the verifier is unmodified" is this paper's central claim.
+
 ## 5b. 能力边界（明确不声称的）/ Capability boundary (explicitly NOT claimed)
 以下是**当前方法的已知边界**，不是待办的"小问题"；论文把它们作为结果的一部分报告。 / These are **known limits of the current method**, reported as part of the results, not left as minor TODOs.
 1. **非线性多项式不变式。** `ps4–ps6`、`hard`、`divbin` 等（次数 ≥4 的幂和、二进制除法循环）**未认证**。我们区分了瓶颈：LLM 混合（4 模型 × 3 轮，带具体反例）全部卡住；对 `ps4` 手工给出几乎完整的不变式，**未改动的验证器**仍返回 UNKNOWN（四次多项式 + 符号分情形的出口义务）。故瓶颈**包含验证器的非线性求解能力**，验证器与其求解配置是约定的信任基，**未为提高数字而修改**。 Nonlinear polynomial invariants (power sums of degree ≥ 4, binary division loops) are **not certified**; the bottleneck includes the verifier's nonlinear solving, not only the generator; the verifier was **not modified** to improve numbers.
@@ -720,7 +825,7 @@ after our pin, and 64 of those translate. The refusals are syntactic and nameabl
 7,072 are Juliet harnesses that enter through `main(int argc, char **argv)`.
 
 ## 6. 威胁有效性 / Threats to validity
-合成语料由生成器构造；译写改变性质表述；数学整数结论 ≠ C 语义结论；基准程序小；模型家族数量有限；LLM 输出随机；CPAchecker 比较的性质不同；真实代码覆盖近 0（Juliet 90–95% 函数无循环，其余带 I/O/指针；LIG-MM 为堆结构；v1.04 的工业抽样把这个"近 0"量化成 8/2085，见 §4k）。 Synthetic corpora are generator-built; **the front-end translation is assumed faithful (H1) and only differentially tested, never proved**; the rule itself is proved on paper only (§1b); **the two hold-outs we have are (i) same-family** (the 41-case complement) **and (ii) the post-cutoff additions** (§4m), of which the front end admits 64 of 265 and those are 61:3 negative, so they test soundness rather than proving power; "generalises to another population" is still not supported; **the CBMC column on the loop suites needed a missing 32-bit header package**, so its first run was an environment failure reported as 110 broken cells and had to be re-run whole; the solver is assumed sound (H2), tested by independent witness validation on 121 invariants; **the retained-volume floor of 1e-3 in §4n is mis-calibrated for full-32-bit declarations** — the correct non-overflow condition for `n*n` occupies 2.2e-5 of the declared range, so the floor discards the most informative boxes; it is applied as pre-registered and both columns are reported, but a floor chosen after calibration would change the second decimal, not the conclusion; **one of the three model arms in §4n is degenerate at the frozen 1500-token cap** (207 of 249 empty replies) and is disclosed rather than repaired, and four units carry `ERROR` because the frozen pipeline raised, which is "unknown", not "not proved"; translation changes the property statement; mathematical-integer conclusions are not C-semantics conclusions; benchmarks are small; limited model families; stochastic LLMs; CPAchecker compares a different property; real-code coverage is near zero.
+合成语料由生成器构造；译写改变性质表述；数学整数结论 ≠ C 语义结论；基准程序小；模型家族数量有限；LLM 输出随机；CPAchecker 比较的性质不同；真实代码覆盖近 0（Juliet 90–95% 函数无循环，其余带 I/O/指针；LIG-MM 为堆结构；v1.04 的工业抽样把这个"近 0"量化成 8/2085，见 §4k）。 Synthetic corpora are generator-built; **the front-end translation is assumed faithful (H1) and only differentially tested, never proved**; the rule itself is proved on paper only (§1b); **the two hold-outs we have are (i) same-family** (the 41-case complement) **and (ii) the post-cutoff additions** (§4m), of which the front end admits 64 of 265 and those are 61:3 negative, so they test soundness rather than proving power; "generalises to another population" is still not supported; **the CBMC column on the loop suites needed a missing 32-bit header package**, so its first run was an environment failure reported as 110 broken cells and had to be re-run whole; the solver is assumed sound (H2), tested by independent witness validation on 121 invariants; **the retained-volume floor of 1e-3 in §4n is mis-calibrated for full-32-bit declarations** — the correct non-overflow condition for `n*n` occupies 2.2e-5 of the declared range, so the floor discards the most informative boxes; it is applied as pre-registered and both columns are reported, but a floor chosen after calibration would change the second decimal, not the conclusion; **the contract arms' common denominator is 83, but 39 of those 83 never reach a query** (§4s: 28 are not valid C because the extraction dropped a declaration, 11 hit two syntactic restrictions); excluding them leaves 44 and moves no p-value, and one of them (`id_build`) is provable once two dead locals are removed, so the control's 17 is one short; **one of the three model arms in §4n is degenerate at the frozen 1500-token cap** (207 of 249 empty replies) and is disclosed rather than repaired, and four units carry `ERROR` because the frozen pipeline raised, which is "unknown", not "not proved"; translation changes the property statement; mathematical-integer conclusions are not C-semantics conclusions; benchmarks are small; limited model families; stochastic LLMs; CPAchecker compares a different property; real-code coverage is near zero.
 
 ## 7. 复现 / Reproducibility
 `python3 -m pytest -q`（见 `docs/PAPER_READINESS.md` 最新条目）；各研究：`scripts/llm_study_*.py {freeze,generate,verify}`，`scripts/llm_repair_cascade.py`，`scripts/cascade_report.py --merged`，`scripts/final_summary_v076.py`；数据与协议在 `experiments/` 与 `experiments/protocols/`（协议在生成前冻结并提交）。API 密钥仅经环境变量传入，未入库。
