@@ -11,11 +11,13 @@ requires-python = ">=3.10"
 dependencies = ["sympy>=1.12", "pycparser>=2.22"]
 
 [project.optional-dependencies]
+overflow = ["llvmlite>=0.46,<0.47", "z3-solver>=4.15,<4.16"]
 test = ["pytest>=7.4,<9.2", "pytest-forked>=1.6"]
 smt = ["z3-solver>=4.12"]
 exp = ["psutil>=5.9", "PyYAML>=6"]
 
 [project.scripts]
+llmloop-overflow = "llmloop.overflow_chc:main"
 llmloop = "llmloop.cli:main"
 llmloop-c = "llmloop.c_cli:main"
 llmloop-graph = "llmloop.graph_cli:main"
