@@ -65,3 +65,12 @@ jobs:
         run: |
           python -u scripts/llm_ledger.py --check
           python -m pytest -q tests/test_llm_ledger.py
+      # Gate 17: the one experiment in this repository that was written by somebody else. Its README
+      # quotes fourteen numbers; `--check` recomputes all of them from the branch's own csv files and
+      # fails on the first one that moved. The three facts the README does not state -- a five-second
+      # solver cap, the eight short-budget losses, the twenty-two new-path losses -- are pinned by
+      # the tests, because those are the three that decide how the numbers may be quoted in §4t.
+      - name: The merged overflow branch still says only what its data supports
+        run: |
+          python -u scripts/audit_v111_claims.py --check
+          python -m pytest -q tests/test_v111_claims.py

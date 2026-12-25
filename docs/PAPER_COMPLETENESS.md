@@ -1,6 +1,6 @@
-# 论文完备性审计（v1.12，2026-12-04）
+# 论文完备性审计（v1.13，2026-12-04）
 
-审计对象：[`paper/PAPER_DRAFT_bilingual.md`](../paper/PAPER_DRAFT_bilingual.md)（453 → 911 行）、
+审计对象：[`paper/PAPER_DRAFT_bilingual.md`](../paper/PAPER_DRAFT_bilingual.md)（453 → 1106 行）、
 `docs/LLM_LEDGER.md`、`experiments/v107/e6c/`、`experiments/v106/e6b/`。
 
 **两个问题要分开。** "证据够不够支撑一条主张"是 `docs/TOP_TIER_AUDIT.md` 与
@@ -32,6 +32,15 @@
   而 39 例经普查的检查式改写后没有一例再被判不封闭。对已冻结的五个协议只报告（`--audit`
   总是退出 0），拒绝只发生在 `--protocol` 上。产物：`docs/CLOSED_INPUTS.md`、
   `docs/closed_inputs.json`、`tests/test_assert_closed.py`（19 条）。`llmloop/` 仍未改。
+- **v1.13 合入 GPT 分支的溢出路径并做了独立复核**：`codex/v111-overflow-coverage` 给拒答的溢出
+  实例加了一条 Clang → UBSan 插桩 LLVM IR → Horn 子句 → Z3 Spacer 的路（只有 UNSAT 报
+  TRUE），原验证器零改动，两条路径离线合并、旧先新后。README 的 14 条断言逐条复算全部
+  成立（`scripts/audit_v111_claims.py`，`--check` 通过），但三件它没写明：新列是 **5 秒**
+  预算而旧列是 600 秒；并集 232 对 Ultimate 224 **不显著**（p = 0.169，CI 含 0）；15 s
+  级联丢的 8 例是顺序加共享预算，换序只补 6 又丢 2，不是修复。因此 §4e 的「400 例上显著
+  落后」**收窄**为「不显著但也不优」，新增 §4t 写清「哪一句被改写」和「差距去哪了」。
+  产物：`docs/V111_AUDIT.md`、`docs/v111_audit.json`、`scripts/audit_v111_claims.py`、
+  `tests/test_v111_claims.py`（8 条）。`llmloop/` 的改动只来自该分支。
 - **v1.08 补了三项实验并因此改了正文**：§4q（第二价位 4/83 对 17/83、p = 0.000977；三次抽样
   78/83 判定一致、5 例翻转）与 §4r（补齐 void 之后 deepseek @16k 13/83 对 17/83、p = 0.289）。
   §4p 的"`t = 0.5` 上模型一个独有证明都没有"、§4q(a) 的"两个价位都落后"、摘要与结论里的
