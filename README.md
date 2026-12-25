@@ -16,6 +16,25 @@ Start with the [v0.7 verification/API guide](docs/VERIFICATION_API.md),
 modules and their individual proof boundaries; mathematical integer memory
 analysis and fixed-width scalar analysis remain separate modes.
 
+## Signed overflow in C (experimental)
+
+On Linux x86-64 with Clang 19 and Python 3.12, install the optional checker and export a query.
+
+~~~bash
+python -m pip install -e '.[overflow,exp]'
+llmloop-overflow input.c --dump query.smt2
+z3 query.smt2
+~~~
+
+The standalone checker follows signed-overflow and shift checks in Clang IR from
+`main`. It reports TRUE only for an unreachable error relation. A SAT result
+may be spurious under the memory abstraction and returns UNKNOWN. Translation
+failures may leave no query. Use a fresh output path.
+
+The [experiment and replay guide](experiments/v111/README.md) also covers the
+two-stage benchmark runner with a shared process budget, ablations, limitations
+and per-case comparisons against archived Ultimate and CBMC runs.
+
 ## Original scalar C source frontend
 
 ~~~bash
