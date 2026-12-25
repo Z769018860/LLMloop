@@ -74,3 +74,12 @@ jobs:
         run: |
           python -u scripts/audit_v111_claims.py --check
           python -m pytest -q tests/test_v111_claims.py
+      # Gate 18: the v1.12 re-measurement of the same overflow path under a real solver budget and
+      # with spacer.global. `--check` recomputes the report from the four run directories' csv
+      # tables and the v1.11 baseline and diffs it against docs/v112_budget.json; the tests
+      # recompute the headline counts from the csv files themselves (not through the audit script)
+      # and check every recorded source hash, so a table that drifts from its outcomes fails here.
+      - name: The overflow budget re-measurement still matches its tables
+        run: |
+          python -u scripts/audit_v112_budget.py --check
+          python -m pytest -q tests/test_v112_budget.py

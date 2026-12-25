@@ -1,4 +1,4 @@
-# 论文完备性审计（v1.13，2026-12-04）
+# 论文完备性审计（v1.14，2026-12-25）
 
 审计对象：[`paper/PAPER_DRAFT_bilingual.md`](../paper/PAPER_DRAFT_bilingual.md)（453 → 1106 行）、
 `docs/LLM_LEDGER.md`、`experiments/v107/e6c/`、`experiments/v106/e6b/`。
@@ -41,6 +41,17 @@
   落后」**收窄**为「不显著但也不优」，新增 §4t 写清「哪一句被改写」和「差距去哪了」。
   产物：`docs/V111_AUDIT.md`、`docs/v111_audit.json`、`scripts/audit_v111_claims.py`、
   `tests/test_v111_claims.py`（8 条）。`llmloop/` 的改动只来自该分支。
+- **v1.14 补测了 §4t 的预算缺口，并改写了摘要、§4e 与 §4t 的相应句子**：同一批 441 例、编码与
+  既有脚本零改动。默认检查器 60 s 与 600 s 逐例相同（211 / 9），5 s 重跑 399/400 复现 v1.11；
+  `spacer.global`（只在 `fp.query` 前加一行，公式与判定不变）在 60 s 下把新路径从 211 提到
+  222 / 10 且不丢任何默认证明；两段策略 `chc+` 与它同集。旧 + `chc+` 合并 **239 对 Ultimate
+  224**（p = 0.00073，区间 [+1.75, +6.0]pp，仅我们 17、仅 Ultimate 2）。§4t 原句"新列是 5 秒、
+  不能当同预算比较"收回为"预算只值 1 个"，但事后性、86/89 截断复核、12 个新 TRUE 只有截断的
+  `bounded` 行、265 例没跑、1 个 hold-out 例在 global 下 Z3 访问冲突（记 UNKNOWN）全部照写。
+  产物：`experiments/v112/`、`docs/V112_BUDGET.md`、`docs/v112_budget.json`、
+  `scripts/overflow_chc_budget.py`、`scripts/overflow_chc_global.py`、
+  `scripts/audit_v112_budget.py`、`tests/test_v112_budget.py`（8 条）、CI Gate 18。
+  `llmloop/` 与 v1.11 记录哈希的既有脚本一字节未改（`audit_v111_claims.py --check` 仍通过）。
 - **v1.08 补了三项实验并因此改了正文**：§4q（第二价位 4/83 对 17/83、p = 0.000977；三次抽样
   78/83 判定一致、5 例翻转）与 §4r（补齐 void 之后 deepseek @16k 13/83 对 17/83、p = 0.289）。
   §4p 的"`t = 0.5` 上模型一个独有证明都没有"、§4q(a) 的"两个价位都落后"、摘要与结论里的

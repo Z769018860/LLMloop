@@ -1,6 +1,6 @@
 # 由不受信的提案生成并经未改动验证器认证的循环安全不变式 / Certified loop-safety invariants from untrusted proposals checked by an unchanged verifier（论文草稿 / paper draft, 中英文）
 
-> 状态 / status（v1.13）: 整合草稿；§4m–§4s 与 §5b 为最新。**v1.08 新增 §4q（第二价位 + 三次抽样）与 §4r（补齐 void 之后：上限就是那个变量），两者都改了正文里已有的句子**——§4p 的"t = 0.5 上模型一个独有证明都没有"与 §4q(a) 的"两个价位都落后"都被收紧为"在 2048 上限下"。§4e/§4f 为被更正的旧数字（各自段落内写着是怎么被更正的）。v1.01 及更早的"优于外部工具"表述已在 §4e 与 §5b 第 9 条撤回。参考文献 23 条在文末，核验记录在 `paper/REFERENCES.md`（`--live` 逐条探测 PDF）。**v1.10 补上两张图**（v1.09 是 §4q(b) 的三次抽样）（`figures/fig1_pipeline.svg`、`figures/fig2_ladder.svg`，图 1 在 §1b 末、图 2 在 §4r），两张都由 `scripts/make_figures.py` 生成，图 2 的每个数字读自四个 `summary.json`，`--check` 与数据不一致即非零退出。 This revision adds §4q (a second price point, three draws) and §4r (closing the void: the cap was the variable); both retract sentences that were already in the draft. v1.10 adds the two figures, both generated from the committed data. v1.11 adds §4s: 39 of the 83 contract-arm cases never reach a query, the causes are four not thirty-nine, and restating the denominator at 44 moves no p-value. v1.12 adds the pre-freeze gate described at the end of §4s (`scripts/assert_closed.py`), and corrects one reproduction count: the tree now holds 19 protocols (5 no-freeze / 8 ok / 6 amended), not the 17 the section had been quoting since before v1.08 froze two more. v1.13 adds §4t, an independent audit of a second, non-LLM overflow path merged from `codex/v111-overflow-coverage`: 232 vs Ultimate 224 on the 400 cases (p = 0.169), the 143-vs-224 sentence of §4e is narrowed accordingly, and the six things the path does not claim are listed.
+> 状态 / status（v1.14）: 整合草稿；§4m–§4t 与 §5b 为最新。**v1.08 新增 §4q（第二价位 + 三次抽样）与 §4r（补齐 void 之后：上限就是那个变量），两者都改了正文里已有的句子**——§4p 的"t = 0.5 上模型一个独有证明都没有"与 §4q(a) 的"两个价位都落后"都被收紧为"在 2048 上限下"。§4e/§4f 为被更正的旧数字（各自段落内写着是怎么被更正的）。v1.01 及更早的"优于外部工具"表述已在 §4e 与 §5b 第 9 条撤回。参考文献 23 条在文末，核验记录在 `paper/REFERENCES.md`（`--live` 逐条探测 PDF）。**v1.10 补上两张图**（v1.09 是 §4q(b) 的三次抽样）（`figures/fig1_pipeline.svg`、`figures/fig2_ladder.svg`，图 1 在 §1b 末、图 2 在 §4r），两张都由 `scripts/make_figures.py` 生成，图 2 的每个数字读自四个 `summary.json`，`--check` 与数据不一致即非零退出。 This revision adds §4q (a second price point, three draws) and §4r (closing the void: the cap was the variable); both retract sentences that were already in the draft. v1.10 adds the two figures, both generated from the committed data. v1.11 adds §4s: 39 of the 83 contract-arm cases never reach a query, the causes are four not thirty-nine, and restating the denominator at 44 moves no p-value. v1.12 adds the pre-freeze gate described at the end of §4s (`scripts/assert_closed.py`), and corrects one reproduction count: the tree now holds 19 protocols (5 no-freeze / 8 ok / 6 amended), not the 17 the section had been quoting since before v1.08 froze two more. v1.13 adds §4t, an independent audit of a second, non-LLM overflow path merged from `codex/v111-overflow-coverage`: 232 vs Ultimate 224 on the 400 cases (p = 0.169), the 143-vs-224 sentence of §4e is narrowed accordingly, and the six things the path does not claim are listed. v1.14 re-measures that path at a real budget on the same 441 cases: the default checker gives the same proof sets at 60 s and 600 s (211 / 9; a 5 s rerun reproduces v1.11 on 399/400), one Spacer option chosen after seeing the data (`spacer.global`) lifts the new path to 222 / 10, and the combined column to 239 vs Ultimate's 224 (p = 0.00073, 17 vs 2 exclusive). The "new column ran at five seconds" caveat is retracted; the post hoc caveat is not.
 
 ## 摘要 / Abstract
 
@@ -18,7 +18,7 @@ Z3 验证器**在任意满足候选的类型化状态上检查入口、归纳与
 3 对 8（**p = 0.227**）。**所以"模型更差"和"模型有用"都不成立**，成立的是"在两个 2048 臂上没有
 净贡献"。**分母**：83 例里 **39 例从未产生过验证条件**（前端拒绝，其中 28 例根本不是合法的 C，
 §4s）；排除后 44 例，**五个 p 值一个不变**。2,912 次调用、966.5 万 token 的账单为 **$26.98**
-（区间 $13.49–53.96），由脚本现算。**另一条路径**：v1.11 的一条 Clang/CHC 回退（§4t，不在原验证器内）在 400 例上把合并覆盖从 143 提到 **232 对 Ultimate 224**（p = 0.169）——"显著落后"不再成立，"优于"仍不成立；它"仅新路径"一列是 5 秒（另两列 600 秒），且没在上游 265 例上跑过。
+（区间 $13.49–53.96），由脚本现算。**另一条路径**：v1.11 的一条 Clang/CHC 回退（§4t，不在原验证器内）在 400 例上把合并覆盖从 143 提到 **239 对 Ultimate 224**（p = 0.00073，仅我们 17、仅 Ultimate 2）：编码不变，把新列预算补到 600 s 只多 1 个（默认 211，60 s 与 600 s 逐例相同），再换一个事后选定的 Spacer 选项（`spacer.global`，新路径 222）之后——"显著落后"不再成立，数字上首次高于 Ultimate；但它是同一批 441 例上的事后测量、41 例留出集没有变化、没在上游 265 例上跑过，所以不写作"优于"。
 
 **English.** Proving absence of undefined behaviour for C loops is usually limited not by the solver
 but by where the invariants come from. We let *any* source — an LLM, a trajectory fitter, Houdini
@@ -40,7 +40,7 @@ p = 0.289), and widening the arm to three models and nine samples leaves 3 again
 Neither "the model is worse" nor "the model helps" survives. **Denominator:** 39 of the 83 cases
 never produce a verification condition at all (§4s, 28 of them are not valid C); excluding them
 leaves 44, and **none of the five p-values changes**. The bill for 2,912 calls and 9.67 M tokens is
-**$26.98** (range $13.49–53.96). **A second path:** a Clang/CHC fallback merged in v1.11 (§4t, outside the verifier) lifts the combined coverage on the 400 cases from 143 to **232** against Ultimate's 224 (p = 0.169) -- no longer significantly behind, still not ahead; its "new path alone" column is a five-second number against 600-second columns, and it has not been run on the 265 upstream cases.
+**$26.98** (range $13.49–53.96). **A second path:** a Clang/CHC fallback merged in v1.11 (§4t, outside the verifier) lifts the combined coverage on the 400 cases from 143 to **239** against Ultimate's 224 (p = 0.00073, 17 exclusive to us against 2) once its column is measured at a real budget (60 s and 600 s agree case by case; default 211) and with one Spacer option chosen after seeing the data (`spacer.global`, new path 222). No longer significantly behind and numerically ahead for the first time -- but the arm was chosen post hoc on the same 441 cases, the 41-case hold-out is unchanged at 13 vs 12, and the 265 upstream cases were never run, so "better" is still not claimed.
 
 **贡献 / contributions.**
 
@@ -60,7 +60,7 @@ leaves 44, and **none of the five p-values changes**. The bill for 2,912 calls a
   在削掉一个"模型可能只是运气好"的解释——先补 token 上限，再补对照族，最后换价位（§4q）与放开
   上限（§4r）。账单由 `scripts/llm_ledger.py` 现算，`--check` 不一致即非零退出（附录 A）。
 
-**不声称 / not claimed.** 不优于 Ultimate（§4e、§4t）；不声称 §4t 的 CHC 路径与原验证器同等受检（事后实验、无协议、预算不同）；不外推到别的程序种群（§4l、§4m 的分母写明了）；
+**不声称 / not claimed.** 不优于 Ultimate（§4e、§4t）；不声称 §4t 的 CHC 路径与原验证器同等受检（事后实验、无协议、`spacer.global` 是看到数据后选的事后参数）；不外推到别的程序种群（§4l、§4m 的分母写明了）；
 不含非线性多项式不变式（§5b 第 1 条）；不证明终止性；定理未经机器检验（§5b 第 4 条）。
 
 **版本说明 / version note.** 本稿的结论经历过**三次撤回**，历史留在各节里而不是摘要里：v1.01 的
@@ -247,7 +247,7 @@ won (§4o). To our knowledge no prior work dissolves the net contribution that w
 **标签分层 / label strata.** 102 个有上游 no-overflow 标签的程序：llmloop **89**、Ultimate **91**（8 对 10，p = 0.81；风险差 **−0.020**，95% CI **[−0.098, +0.059]**，同样只支撑"排除 >10pp"）、CBMC 12（80 对 3，p < 10⁻¹⁵）。63 个无该标签的程序（62 个来自 `termination-15`、1 个在片内）：llmloop **1**、Ultimate **44**（另给 15 个溢出反例、4 个资源停止）、CBMC 0。后者不是空洞的真：Ultimate 在其中 15 个上找到具体溢出，说明这些程序确实带可违反的性质；差距几乎全部落在"超出前端片段"的那一侧。 On the 102 labelled programs 89 vs 91 (p = 0.81, indistinguishable) and 89 vs CBMC 12; on the 63 unlabelled 1 vs 44, where Ultimate also refutes 15 — the gap sits entirely outside the front-end fragment.
 **扩样到 400 例（v1.04，E4）后撤回"标签子集上持平" / the labelled-subset parity does not survive the scale-up.** 上面的 102 个标签用例集中在 `termination-restricted-15`（我们最强的语料，90/103 对 92/103）。把冻结协议扩到 **400 例**（v1.03 的 165 按身份 + `termination-crafted` 全部 117 + `termination-crafted-lit` 取 `sha256(name)` 最小的 118；只改驱动，用例与调度哈希逐字节不变，1200 个单元完整捕获）后，同一套配对自助给出：全体 **143 对 224**（风险差 **−0.203**，95% CI **[−0.250, −0.155]**）；**190 个上游标签为 true 的用例 137 对 165**（**−0.147**，[−0.221, −0.079]，p = 1.3×10⁻⁴）；前端可接收的 **284** 个用例 143 对 152（**−0.032**，[−0.074, +0.011]，p = 0.20）。因此：(i) "在有标签子集上与 Ultimate 统计上不可区分"**不再成立**，那是一个窄子集的产物；(ii) 分辨率目标达成（半宽从 ±8pp 到 **±4.3pp**），但可站住的表述只是"**在前端片段内，排除 10 个百分点以上的双向差异；5 个百分点不排除（下界 −7.4pp）**"；(iii) 扩样没有把"不可区分"变成"更好"，而是变成"更差"。在三工具上 400 例的误认证都是 0（llmloop 0/114、Ultimate 0/109、CBMC 0/95），所以差距仍是**覆盖**而不是可靠性。 The 102 labelled cases sit in our strongest corpus; on 400 frozen cases the same paired analysis gives 143 vs 224 overall and 137 vs 165 on the 190 label-true cases (−14.7 points, CI [−22, −8]) — the parity claim is withdrawn, resolution improves to ±4.3 points, and the only defensible statement is the fragment-level 10-point non-inferiority with a −7.4-point lower bound. False certifications stay at 0 for all three tools, so the gap is coverage, not soundness.
 
-**v1.11 之后，这一段的第一句要收窄。** 同一批 400 例上，加上一条不属于原验证器的 Clang/CHC 路径（§4t）之后是 **232 对 224**（p = 0.169，区间 [−0.5, +4.5]pp）："显著落后"不再成立，"优于"仍不成立；原验证器自己的 90/165 与 8/165 独有覆盖不变。 After v1.11 the first sentence above narrows: with a second, non-verifier path added (§4t), the same 400 cases give 232 vs 224 (p = 0.169) -- no longer significantly behind, still not ahead.
+**v1.11 之后，这一段的第一句要收窄。** 同一批 400 例上，加上一条不属于原验证器的 Clang/CHC 路径（§4t）之后是 **232 对 224**（p = 0.169，区间 [−0.5, +4.5]pp）："显著落后"不再成立，"优于"仍不成立；原验证器自己的 90/165 与 8/165 独有覆盖不变。 After v1.11 the first sentence above narrows: with a second, non-verifier path added (§4t), the same 400 cases give 232 vs 224 (p = 0.169) -- no longer significantly behind, still not ahead. **v1.12 补测（§4t 末）：** 同一批 400 例，新路径按 600 s 预算重测（默认 211，60 s 与 600 s 逐例相同）后合并 233；再加一个事后选定的 Spacer 选项 `spacer.global`（新路径 222）后是 **239 对 224**（p = 0.00073，区间 [+1.75, +6.0]pp，仅我们 17、仅 Ultimate 2）——原验证器自身的 90/165 与 8/165 不变，这一行仍是事后、同一批用例上的探索性结果。 v1.12 re-measures the same path at 600 s (211; 60 s and 600 s agree) and with `spacer.global` (222): 233 and then 239 vs 224 (p = 0.00073, CI [+1.75, +6.0] points, 17 vs 2 exclusive) -- still post hoc on the same 400 cases, the verifier's own 90/165 and 8/165 unchanged.
 **并集 / union.** 任一工具证明 143/165；两个外部工具合计 135；只有 llmloop 证明 8。三工具并起来仍有 22 个未决。 Union 143/165; llmloop-exclusive 8.
 **资源 / resources.** 中位墙钟 llmloop 0.776 s、CBMC 1.388 s、Ultimate 8.82 s；最大采样 RSS 483 / 2050 / 2142 MiB；llmloop 无单元触及 600 s 上限（最大 66.76 s），Ultimate 15 个、CBMC 35 个触及。这些是并发分片下的观测值，**不是配对加速比**，也不含模型生成延迟（本轮无模型调用）。 Median wall 0.776 s vs 1.388 s vs 8.82 s; no llmloop unit hit the cap; observed under concurrency, not a paired speedup.
 **独立基准 / independent benchmark.** 257 个外部程序 × 2 个工具 = 514 个单元（190 个 NIST CWE190 int64 有上游真值 + 67 个 TACLe）。参考 CBMC 在 NIST 上证明 80、反驳 95、宿主超时 15；llmloop **无条件证明 0、条件性证明 10、UNKNOWN 180、误认证 0**，即"证明但参考未证明"为 0、在上游"有溢出"项上的误认证也为 0。TACLe 的参考判定在 unwind 256 下：TRUE 21、FALSE 3、UNKNOWN 21、内存上限 9、进程错误 11、宿主超时 2，其中 **27 个条目结论相对 unwind 16 改变**——说明 TACLe 的参考标签对展开深度高度敏感，只宜作为一致性子集使用，不宜当单一真值。 Reference CBMC: 80 proved / 95 refuted / 15 host timeouts; llmloop 0 unconditional, 10 conditional, 180 UNKNOWN, 0 false certifications. TACLe at unwind 256: 21/3/21/9/11/2, and 27 verdicts differ from unwind 16 — the reference labels are sweep-depth sensitive.
@@ -829,7 +829,7 @@ freeze would run.
 v1.11 分支（`codex/v111-overflow-coverage`，2026-12-19 的两个提交，本仓库合并为 `0d9b7100e`）
 在这条流水线之外加了一条**不属于验证器**的路径，然后重跑了 v1.04 的两个 no-overflow 套件
 （400 + 41）。这一节报告它测到的数，并说清它改写了哪一句、没改写哪一句；逐条复核记录在
-`docs/V111_AUDIT.md`（`python scripts/audit_v111_claims.py --check` 可复算）。
+`docs/V111_AUDIT.md`（`python scripts/audit_v111_claims.py --check` 可复算）。 v1.12 的补测（§4t 末）另见 `docs/V112_BUDGET.md`。
 
 **它是什么。** `llmloop/overflow_chc.py`：Clang 以 `-O0` 把单个翻译单元降成带
 `-fsanitize=signed-integer-overflow,shift` 的 LLVM IR；每个基本块一个 Horn 关系（活跃整数、私有
@@ -861,32 +861,24 @@ v1.11 分支（`codex/v111-overflow-coverage`，2026-12-19 的两个提交，本
 落在"程序进不来"——并且它说明**那堵墙不是验证能力，是前端的语法片段**：绕开前端就能过去。
 89 个增益里 71 个原来 `UNSUPPORTED`、18 个原来 `UNKNOWN`；56 个无上游标签，33 个有正标签。
 
-**这一节不声称什么。** ①新路径是**事后**实验：没有 `protocol.json`、没有预注册、没有冻结哈希。
-②"仅新路径"的 210 是 **5 秒**的数，另外两列是 600 秒；"合并 232"是 600 s 旧 + 5 s 新，
-**不能当同预算比较**（`docs/V111_AUDIT.md` §2.1，README 未写）。③89 个增益里 **86** 个的独立
-复核是截断的（CBMC 3 层、10 秒）；219 个查询的重放用的是同一个求解器与同一份编码，检验的是
-"导出的公式是 UNSAT"，不是"C 到 Horn 对"。④129 个未决是抽象 SAT，不是反驳。⑤**没有在 265 个
-上游新增例（§4m）上跑新路径**：那批只有指向外部 checkout 的 `path`，所以 §4m 的 3.7% 分母与
-"前端只接住 265"原样成立，新路径是否会改变它，本节不作声。⑥15 秒级联丢掉的 8 个旧证明与
-"新路径单跑"丢掉的 22 个旧证明都是预算效应（`docs/V111_AUDIT.md` §2.2–2.3）：前者是旧算法要
-7.7–22.0 秒、而新路径先耗掉 5.4–5.9 秒；后者是 21 个 5 秒超时加 1 个 SAT。
+**v1.12 补测：预算本身只值 1 个，一个 Spacer 选项值 11 个（`docs/V112_BUDGET.md`）。** v1.11 的表里"仅新路径"是 5 秒而旧列与 Ultimate 是 600 秒；本轮编码、clang 参数、用例一个字节不改，只把查询超时抬到 600 s 重跑（`scripts/overflow_chc_budget.py`），并先用 5 s 复跑对照 v1.11：400 例 **399/400** 逐例一致（唯一差异是一个 5 秒边界用例 `AliasDarteFeautrierGonnord-SAS2010-loops`，本轮 5 s 复跑 4.875 s 返回、600 s 轮 9.86 s），41 例 41/41 一致。结果（数字由 `scripts/audit_v112_budget.py --write` 从表复算）：
 
-**English.** Outside the verifier, a branch (`codex/v111-overflow-coverage`) adds a second path and
-re-measures the same 400 + 41 no-overflow suites: Clang lowers one translation unit to LLVM IR with
-signed-overflow and shift sanitizers, each basic block becomes a Horn relation (live integers,
-private stack slots, PHI edges, call arguments and returns; memory through pointers is havoced), and
-Z3 Spacer asks whether an overflow check is reachable -- only UNSAT is TRUE, SAT is UNKNOWN. On the
-400 frozen cases this gives 143 (unchanged pipeline) -> 210 (new path alone, five-second solver cap)
--> **232** combined vs **224** for Ultimate's archive (only 17 ours / 9 theirs, exact McNemar
-p = 0.169, difference CI [-0.5, +4.5] points); 141 vs 135 on the 165 subset, 170 vs 165 on the 190
-label-true cases, still 0 TRUE on the 114 negative labels, 13 vs 12 on the 41 hold-out cases. What
-changes is §4e's "significantly behind on 400": no longer significant, and it still does not license
-"better". Of the 96 cases only Ultimate's archive proves, 72 were refused at translation and 24
-reached the prover and failed; the new path proves 87 of the 96, so the wall was the front end's
-fragment, not proving power. It is a post hoc experiment (no protocol, no frozen hashes), its 210 is
-at five seconds while 143 and 224 are at 600 s, 86 of the 89 gains are only checked by a truncated
-bounded search, and the 265 upstream cases of §4m were not run: nothing here speaks to that
-denominator. Audit: `docs/V111_AUDIT.md`.
+| 臂（400 例 / 41 例） | 证明 | 每例求解预算 |
+| --- | ---: | --- |
+| 仅新路径，v1.11 记录 | 210 / 9 | 5 s |
+| 仅新路径，默认配置 | 211 / 9 | 600 s |
+| 仅新路径，`spacer.global` | 222 / 10 | 60 s |
+| `chc+`（默认 60 s → 超时者 global 60 s） | 222 / 10 | ≤120 s |
+| 两条路径合并（旧 + `chc+`，同一条 600 s 墙钟） | **239** / 13 | 600 s |
+| Ultimate 存档 | 224 / 12 | 600 s |
+
+预算本身只多 **1** 个：默认配置下 60 s 与 600 s 的证明集**逐例相同**，曲线 5 s→210、15 s→211 之后直到 600 s 不再上升，剩下 58 个（41 例 7 个）超时与预算无关——所以"新列只有 5 秒"这一条可以撤回为：把预算补齐只多一个边界例，差距不在预算。增益来自 Spacer 的搜索策略参数 `spacer.global`（`scripts/overflow_chc_global.py` 只在 `fp.query` 前加一行 `spacer.global=true`，其余逐行同 `llmloop/overflow_chc.py`；公式不变，判定仍是只有 UNSAT 报 TRUE）：60 s 下它证出默认配置证不出的 11 个（`NestedRecursion_1b`、`Mysore-2`、`Benghazi`、`ATVA2013-Fig1`、`NO_13`、`ex3a`、`java_Break`、`java_Continue1`、`Singapore-2`、两个 `random2d`），且没有丢掉默认能证的任何一个；41 例多 1 个（`BrockschmidtCookFuhs-CAV2013-Introduction`）。两段策略 `chc+` 因此与只跑 global 同集。两个非查询结果行如实保留：`Nyala-2lex-1` 被 clang `-Werror` 拒编译（前端拒绝），`BrockschmidtCookFuhs-CAV2013-Fig9a` 在 global 下捕获到 Z3 访问冲突（`exception`，UNKNOWN）。
+
+合并列随之是 **239 对 224**：仅我们 17、仅 Ultimate **2**（`ex3b`、`java_Sequence`），精确 McNemar **p = 0.00073**，差值 95% 区间 **[+1.75, +6.0] 个百分点**；190 个正标签 175 对 165（12 对 2，p = 0.013），96 个无标签 64 对 59（5 对 0，p = 0.063），165 子集 142 对 135（9 对 2，p = 0.065），114 个负标签上仍然 **0 个 TRUE**；41 例 13 对 12（p = 1）不变。这是这条路径第一次在数字上高于 Ultimate——但它是**同一批 441 例上的事后测量**：`spacer.global` 是在看到 v1.11 的 5 秒超时之后才试的（先在 60 s 超时者上逐例探测，再整跑），臂是看到数据之后选的，配对 p 值只是这批数据的描述，不是预注册的确认性检验；留出集只有 41 例而且没有变化。
+
+**这一节不声称什么。** ①新路径是**事后**实验：没有预注册、没有冻结哈希；v1.12 的补测同样是事后（默认配置的 600 s 只是把预算补齐，`spacer.global` 是探索性选出的参数）。②预算的问题已补上但不能读成确认性结果：默认配置 600 s 只比 5 s 多 1 个（211 对 210），60 s 与 600 s 逐例相同；`chc+` 每例最多 120 s，组合列按 600 s 墙钟记账（旧臂先，`chc+` 两段墙钟之和与旧臂墙钟相加 ≤600 s 才算）。③89 个 v1.11 增益里 **86** 个的独立复核是截断的（CBMC 3 层、10 秒）；v1.12 新增的 12 个 TRUE（400 例）与 1 个（41 例）在 v1.11 的 `bounded` 列里全是 `TRUNCATED`（同一组短展开没找到反例，未作完整复核），219 个查询的重放用的是同一个求解器与同一份编码，检验的是"导出的公式是 UNSAT"，不是"C 到 Horn 对"。④129 个未决是抽象 SAT，不是反驳。⑤**没有在 265 个上游新增例（§4m）上跑新路径**：那批只有指向外部 checkout 的 `path`，所以 §4m 的 3.7% 分母与"前端只接住 265"原样成立，新路径是否会改变它，本节不作声。⑥15 秒级联丢掉的 8 个旧证明与"新路径单跑"丢掉的 22 个旧证明都是预算效应（`docs/V111_AUDIT.md` §2.2–2.3）：前者是旧算法要 7.7–22.0 秒、而新路径先耗掉 5.4–5.9 秒；后者是 21 个 5 秒超时加 1 个 SAT。
+
+**English.** Outside the verifier, a branch (`codex/v111-overflow-coverage`) adds a second path and re-measures the same 400 + 41 no-overflow suites: Clang lowers one translation unit to LLVM IR with signed-overflow and shift sanitizers, each basic block becomes a Horn relation (live integers, private stack slots, PHI edges, call arguments and returns; memory through pointers is havoced), and Z3 Spacer asks whether an overflow check is reachable -- only UNSAT is TRUE, SAT is UNKNOWN. v1.11 reported 143 -> 210 (new path alone, five seconds) -> 232 combined vs Ultimate 224; the v1.12 re-measurement keeps the encoding byte-identical and changes only the timeout and one Spacer option. A 5 s rerun reproduces v1.11 on 399/400 (+ 41/41). At 600 s the default checker gives 211, and 60 s and 600 s agree case by case -- the budget is worth one boundary case. `spacer.global` (one line before `fp.query`, same formula, UNSAT-only) at 60 s gives 222, eleven more than default 60 s and no loss; the two-stage arm (default 60 s, then global 60 s on timeouts) is therefore the same set at <=120 s per case. The combined column becomes **239** vs 224 (17 ours / 2 theirs -- `ex3b`, `java_Sequence` -- exact McNemar p = 0.00073, difference CI [+1.75, +6.0] points; 175 vs 165 on the 190 label-true cases, still 0 TRUE on the 114 negative labels, 13 vs 12 on the 41 hold-out cases unchanged). So the gap was not the budget: it was the front end's fragment plus a Spacer search option. But the arm was chosen after seeing the data on the same 441 cases, 86 of the 89 v1.11 gains have only a truncated bounded check and the 12 new proofs (plus 1 on the hold-out) only a bounded row with no short counterexample, replay uses the same solver and encoding, the 265 upstream cases of §4m were never run, and one hold-out case (Fig9a) makes Z3 crash under global (caught, UNKNOWN). Numbers: `docs/V112_BUDGET.md`.
 
 ## 5b. 能力边界（明确不声称的）/ Capability boundary (explicitly NOT claimed)
 以下是**当前方法的已知边界**，不是待办的"小问题"；论文把它们作为结果的一部分报告。 / These are **known limits of the current method**, reported as part of the results, not left as minor TODOs.
@@ -911,7 +903,7 @@ no-overflow 用例，我们的前端只接得住 **265** 个（3.7%），其中�
 after our pin, and 64 of those translate. The refusals are syntactic and nameable, and 6,156 of the
 7,072 are Juliet harnesses that enter through `main(int argc, char **argv)`.
 
-13. **第二条路径不在验证器内，且是事后实验（v1.11，§4t）。** Clang/CHC 回退把 400 例上的合并覆盖从 143 提到 232（对 Ultimate 224，p = 0.169），但它没有 `protocol.json`、没有预注册、没有冻结哈希；"仅新路径"一列是 **5 秒**求解上限（旧列与 Ultimate 是 600 秒），89 个增益里 86 个的独立复核是截断的（CBMC 3 层、10 秒），219 个查询的重放用的是同一个求解器与同一份编码（检验公式，不检验 C 到 Horn 的翻译），129 个未决是抽象 SAT 不是反驳，且**没有在 §4m 的 265 个上游新增例上跑过**。逐条复核：`docs/V111_AUDIT.md`。 A second path outside the verifier, added post hoc: it closes most of the 400-case gap but is not pre-registered, runs its new column at five seconds, and was never run on the 265 upstream cases.
+13. **第二条路径不在验证器内，且是事后实验（v1.11，§4t；v1.12 补测）。** Clang/CHC 回退把 400 例上的合并覆盖从 143 提到 239（对 Ultimate 224，p = 0.00073，仅我们 17、仅 Ultimate 2），但它没有预注册、没有冻结哈希；v1.11 的"仅新路径"一列是 **5 秒**求解上限（另两列 600 秒），v1.12 把默认配置补到 600 s 只多 1 个（211，60 s 与 600 s 逐例相同），其余 11 个增益来自事后选定的 `spacer.global`（60 s）；89 个 v1.11 增益里 86 个的独立复核是截断的（CBMC 3 层、10 秒），v1.12 新增的 12 个在 `bounded` 列里全为截断，219 个查询的重放用的是同一个求解器与同一份编码（检验公式，不检验 C 到 Horn 的翻译），129 个未决是抽象 SAT 不是反驳，且**没有在 §4m 的 265 个上游新增例上跑过**。逐条复核：`docs/V111_AUDIT.md`、`docs/V112_BUDGET.md`。 A second path outside the verifier, added post hoc: 239 vs 224 after a 600 s re-measurement and one post hoc Spacer option, still not pre-registered or run on the 265 upstream cases.
 
 ## 6. 威胁有效性 / Threats to validity
 合成语料由生成器构造；译写改变性质表述；数学整数结论 ≠ C 语义结论；基准程序小；模型家族数量有限；LLM 输出随机；CPAchecker 比较的性质不同；真实代码覆盖近 0（Juliet 90–95% 函数无循环，其余带 I/O/指针；LIG-MM 为堆结构；v1.04 的工业抽样把这个"近 0"量化成 8/2085，见 §4k）。 Synthetic corpora are generator-built; **the front-end translation is assumed faithful (H1) and only differentially tested, never proved**; the rule itself is proved on paper only (§1b); **the two hold-outs we have are (i) same-family** (the 41-case complement) **and (ii) the post-cutoff additions** (§4m), of which the front end admits 64 of 265 and those are 61:3 negative, so they test soundness rather than proving power; "generalises to another population" is still not supported; **the CBMC column on the loop suites needed a missing 32-bit header package**, so its first run was an environment failure reported as 110 broken cells and had to be re-run whole; the solver is assumed sound (H2), tested by independent witness validation on 121 invariants; **the retained-volume floor of 1e-3 in §4n is mis-calibrated for full-32-bit declarations** — the correct non-overflow condition for `n*n` occupies 2.2e-5 of the declared range, so the floor discards the most informative boxes; it is applied as pre-registered and both columns are reported, but a floor chosen after calibration would change the second decimal, not the conclusion; **the contract arms' common denominator is 83, but 39 of those 83 never reach a query** (§4s: 28 are not valid C because the extraction dropped a declaration, 11 hit two syntactic restrictions); excluding them leaves 44 and moves no p-value, and one of them (`id_build`) is provable once two dead locals are removed, so the control's 17 is one short; **one of the three model arms in §4n is degenerate at the frozen 1500-token cap** (207 of 249 empty replies) and is disclosed rather than repaired, and four units carry `ERROR` because the frozen pipeline raised, which is "unknown", not "not proved"; translation changes the property statement; mathematical-integer conclusions are not C-semantics conclusions; benchmarks are small; limited model families; stochastic LLMs; CPAchecker compares a different property; real-code coverage is near zero.
